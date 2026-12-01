@@ -88,11 +88,25 @@ jobs:
         id: version
         run: |
           python -c "exec(open('elastic_transport/_version.py').read()); print(__version__)" > VERSION
-          echo "version=$(cat VERSION)" >> "$GITHUB_OUTPUT"
+          version=$(tr -d '\r\n' < VERSION)
+          case "$version" in
+            ""|-*|*..*|*[!0-9A-Za-z._-]*)
+              echo "invalid version" >&2
+              exit 1
+              ;;
+          esac
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ steps.fetch-token.outputs.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TARGET_REF: ${{ inputs.ref }}
         run: |
-          VERSION="${{ steps.version.outputs.version }}"
-          gh release create "v$VERSION" --title "$VERSION" --target "${{ inputs.ref }}" --generate-notes
+          case "$TARGET_REF" in
+            ""|-*|/*|*..*|*[!0-9A-Za-z._/-]*)
+              echo "invalid ref" >&2
+              exit 1
+              ;;
+          esac
+          gh release create "v$VERSION" --title "$VERSION" --target "$TARGET_REF" --generate-notes
