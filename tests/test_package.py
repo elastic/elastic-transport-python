@@ -25,11 +25,12 @@ modules = pytest.mark.parametrize("module", [elastic_transport, client_utils])
 
 @modules
 def test__all__sorted(module):
-    module_all = module.__all__.copy()
-    # Optional dependencies are added at the end
-    if "OrjsonSerializer" in module_all:
-        module_all.remove("OrjsonSerializer")
-    assert module_all == sorted(module_all)
+    assert module.__all__ == sorted(module.__all__)
+
+
+def test_orjson_serializer_removed():
+    assert not hasattr(elastic_transport, "OrjsonSerializer")
+    assert not hasattr(elastic_transport._serializer, "OrjsonSerializer")
 
 
 @modules

@@ -24,11 +24,6 @@ from typing import Any, ClassVar, Mapping, Optional
 
 from ._exceptions import SerializationError
 
-try:
-    import orjson
-except ModuleNotFoundError:
-    orjson = None  # type: ignore[assignment]
-
 
 class Serializer:
     """Serializer interface."""
@@ -125,23 +120,6 @@ class JsonSerializer(Serializer):
                 message=f"Unable to serialize to JSON: {data!r} (type: {type(data).__name__})",
                 errors=(e,),
             )
-
-
-if orjson is not None:
-
-    class OrjsonSerializer(JsonSerializer):
-        """JSON serializer relying on the orjson package.
-
-        Only available if orjson if installed. It is faster, especially for vectors, but is also stricter.
-        """
-
-        def json_dumps(self, data: Any) -> bytes:
-            return orjson.dumps(
-                data, default=self.default, option=orjson.OPT_SERIALIZE_NUMPY
-            )
-
-        def json_loads(self, data: bytes) -> Any:
-            return orjson.loads(data)
 
 
 class NdjsonSerializer(JsonSerializer):
