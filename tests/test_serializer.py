@@ -24,7 +24,6 @@ import pytest
 from elastic_transport import (
     JsonSerializer,
     NdjsonSerializer,
-    OrjsonSerializer,
     SerializationError,
     SerializerCollection,
     TextSerializer,
@@ -34,9 +33,9 @@ from elastic_transport._serializer import DEFAULT_SERIALIZERS
 serializers = SerializerCollection(DEFAULT_SERIALIZERS)
 
 
-@pytest.fixture(params=[JsonSerializer, OrjsonSerializer])
-def json_serializer(request: pytest.FixtureRequest):
-    yield request.param()
+@pytest.fixture
+def json_serializer():
+    yield JsonSerializer()
 
 
 def test_date_serialization(json_serializer):
@@ -55,8 +54,6 @@ def test_uuid_serialization(json_serializer):
 
 def test_serializes_nan():
     assert b'{"d":NaN}' == JsonSerializer().dumps({"d": float("NaN")})
-    # NaN is invalid JSON, and orjson silently converts it to null
-    assert b'{"d":null}' == OrjsonSerializer().dumps({"d": float("NaN")})
 
 
 def test_raises_serialization_error_on_dump_error(json_serializer):
@@ -97,13 +94,6 @@ def test_json_unicode_surrogates_handled():
     assert JsonSerializer().loads(
         b'{"key":"\xe4\xbd\xa0\xe5\xa5\xbd\xed\xa9\xaa"}'
     ) == {"key": "你好\uda6a"}
-
-    # orjson is strict about UTF-8
-    with pytest.raises(SerializationError):
-        OrjsonSerializer().dumps({"key": "你好\uda6a"})
-
-    with pytest.raises(SerializationError):
-        OrjsonSerializer().loads(b'{"key":"\xe4\xbd\xa0\xe5\xa5\xbd\xed\xa9\xaa"}')
 
 
 def test_text_unicode_surrogates_handled(json_serializer):
