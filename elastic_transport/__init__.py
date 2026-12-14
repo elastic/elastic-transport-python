@@ -103,6 +103,13 @@ __all__ = [
     "Urllib3HttpNode",
 ]
 
+try:
+    from ._serializer import MeteorjsonSerializer  # noqa: F401
+
+    __all__.append("MeteorjsonSerializer")
+except ImportError:
+    pass
+
 _logger = logging.getLogger("elastic_transport")
 _logger.addHandler(logging.NullHandler())
 del _logger

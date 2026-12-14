@@ -24,6 +24,11 @@ from typing import Any, ClassVar, Mapping, Optional
 
 from ._exceptions import SerializationError
 
+try:
+    import meteorjson
+except ModuleNotFoundError:
+    meteorjson = None  # type: ignore[assignment]
+
 
 class Serializer:
     """Serializer interface."""
@@ -120,6 +125,24 @@ class JsonSerializer(Serializer):
                 message=f"Unable to serialize to JSON: {data!r} (type: {type(data).__name__})",
                 errors=(e,),
             )
+
+
+if meteorjson is not None:
+
+    class MeteorjsonSerializer(JsonSerializer):
+        """JSON serializer relying on the meteorjson package.
+
+        Only available if meteorjson is installed. Faster for large JSON,
+        especially vectors, and stricter than the standard library.
+        """
+
+        def json_dumps(self, data: Any) -> bytes:
+            return meteorjson.dumps(
+                data, default=self.default, option=meteorjson.OPT_SERIALIZE_NUMPY
+            )
+
+        def json_loads(self, data: bytes) -> Any:
+            return meteorjson.loads(data)
 
 
 class NdjsonSerializer(JsonSerializer):
