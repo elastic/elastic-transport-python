@@ -26,7 +26,7 @@ from ._exceptions import SerializationError
 
 try:
     import meteorjson
-except ModuleNotFoundError:
+except ImportError:
     meteorjson = None  # type: ignore[assignment]
 
 
