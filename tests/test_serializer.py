@@ -15,14 +15,17 @@
 #  specific language governing permissions and limitations
 #  under the License.
 
+import sys
 import uuid
 from datetime import date
 from decimal import Decimal
 
+import meteorjson
 import pytest
 
 from elastic_transport import (
     JsonSerializer,
+    MeteorjsonSerializer,
     NdjsonSerializer,
     SerializationError,
     SerializerCollection,
@@ -33,9 +36,9 @@ from elastic_transport._serializer import DEFAULT_SERIALIZERS
 serializers = SerializerCollection(DEFAULT_SERIALIZERS)
 
 
-@pytest.fixture
-def json_serializer():
-    yield JsonSerializer()
+@pytest.fixture(params=[JsonSerializer, MeteorjsonSerializer])
+def json_serializer(request: pytest.FixtureRequest):
+    yield request.param()
 
 
 def test_date_serialization(json_serializer):
@@ -54,6 +57,47 @@ def test_uuid_serialization(json_serializer):
 
 def test_serializes_nan():
     assert b'{"d":NaN}' == JsonSerializer().dumps({"d": float("NaN")})
+    # NaN is invalid JSON, and meteorjson converts it to null
+    assert b'{"d":null}' == MeteorjsonSerializer().dumps({"d": float("NaN")})
+
+
+def test_meteorjson_passes_numpy_option(monkeypatch: pytest.MonkeyPatch):
+    seen = {}
+
+    def dumps(data, default=None, option=None):
+        seen["data"] = data
+        seen["option"] = option
+        seen["default"] = default
+        return b"{}"
+
+    monkeypatch.setattr(meteorjson, "dumps", dumps)
+    assert MeteorjsonSerializer().dumps({"a": 1}) == b"{}"
+    assert seen["data"] == {"a": 1}
+    assert seen["option"] == meteorjson.OPT_SERIALIZE_NUMPY
+    assert seen["default"].__func__ is JsonSerializer.default
+
+
+@pytest.mark.parametrize("value", ["", "../", "?#", "a/b", "hello\n"])
+def test_meteorjson_roundtrip_strings(value: str):
+    serializer = MeteorjsonSerializer()
+    assert serializer.loads(serializer.dumps({"q": value})) == {"q": value}
+
+
+def test_meteorjson_empty_body_is_none():
+    assert MeteorjsonSerializer().loads(b"") is None
+
+
+@pytest.mark.parametrize("body", ['{"a":1}', b'{"a":1}'])
+def test_forwards_encoded_body(json_serializer, body):
+    expected = body.encode() if isinstance(body, str) else body
+    assert json_serializer.dumps(body) == expected
+
+
+def test_meteorjson_does_not_import_orjson():
+    sys.modules.pop("orjson", None)
+    MeteorjsonSerializer().dumps({"a": 1})
+    MeteorjsonSerializer().loads(b'{"a":1}')
+    assert "orjson" not in sys.modules
 
 
 def test_raises_serialization_error_on_dump_error(json_serializer):
@@ -94,6 +138,13 @@ def test_json_unicode_surrogates_handled():
     assert JsonSerializer().loads(
         b'{"key":"\xe4\xbd\xa0\xe5\xa5\xbd\xed\xa9\xaa"}'
     ) == {"key": "你好\uda6a"}
+
+    # meteorjson is strict about UTF-8
+    with pytest.raises(SerializationError):
+        MeteorjsonSerializer().dumps({"key": "你好\uda6a"})
+
+    with pytest.raises(SerializationError):
+        MeteorjsonSerializer().loads(b'{"key":"\xe4\xbd\xa0\xe5\xa5\xbd\xed\xa9\xaa"}')
 
 
 def test_text_unicode_surrogates_handled(json_serializer):
