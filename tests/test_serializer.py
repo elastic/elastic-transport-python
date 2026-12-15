@@ -58,8 +58,18 @@ def test_uuid_serialization(json_serializer):
 
 def test_serializes_nan():
     assert b'{"d":NaN}' == JsonSerializer().dumps({"d": float("NaN")})
-    # NaN is invalid JSON, and meteorjson converts it to null
-    assert b'{"d":null}' == MeteorjsonSerializer().dumps({"d": float("NaN")})
+    serializer = MeteorjsonSerializer()
+    for value in (float("NaN"), float("inf"), float("-inf"), {"a": [float("nan")]}):
+        with pytest.raises(SerializationError):
+            serializer.dumps({"d": value})
+    assert serializer.loads(serializer.dumps({"d": None})) == {"d": None}
+    numpy = pytest.importorskip("numpy")
+    for value in (
+        numpy.float32("nan"),
+        numpy.array([1.0, numpy.nan], dtype=numpy.float32),
+    ):
+        with pytest.raises(SerializationError):
+            serializer.dumps({"d": value})
 
 
 def test_meteorjson_passes_numpy_option(monkeypatch: pytest.MonkeyPatch):

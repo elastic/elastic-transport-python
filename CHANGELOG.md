@@ -1,5 +1,9 @@
 # Changelog
 
+## 9.6.2 (2026-12-15)
+
+* `meteorjson` writes `NaN` and `Infinity` as JSON `null`, so a non-finite float would be stored as `null`. `MeteorjsonSerializer` raises `SerializationError` for those values before the request is sent. A JSON `null` stays `null`. `JsonSerializer` is unchanged and still writes the `NaN` token, which Elasticsearch rejects. ([#331](https://github.com/elastic/elastic-transport-python/pull/331))
+
 ## 9.6.1 (2026-12-15)
 
 * Removed `OrjsonSerializer` and the `orjson` develop extra. orjson has no upstream fix (CVE-2026-111182, CVE-2026-111186, CVE-2026-111189, CVE-2026-120505, CVE-2026-120506). `JsonSerializer` stays the default. ([#330](https://github.com/elastic/elastic-transport-python/pull/330))
