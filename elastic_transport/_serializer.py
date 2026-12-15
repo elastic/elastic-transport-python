@@ -16,6 +16,7 @@
 #  under the License.
 
 import json
+import math
 import re
 import uuid
 from datetime import date
@@ -127,6 +128,27 @@ class JsonSerializer(Serializer):
             )
 
 
+def _reject_nonfinite(data: Any) -> None:
+    # meteorjson writes null for NaN and Infinity. orjson rejected them.
+    if isinstance(data, float):
+        if not math.isfinite(data):
+            raise ValueError("Out of range float values are not JSON compliant")
+        return
+    if isinstance(data, dict):
+        for value in data.values():
+            _reject_nonfinite(value)
+        return
+    if isinstance(data, (list, tuple)):
+        for item in data:
+            _reject_nonfinite(item)
+        return
+    if getattr(getattr(data, "dtype", None), "kind", None) == "f":
+        import numpy as np
+
+        if not np.isfinite(data).all():
+            raise ValueError("Out of range float values are not JSON compliant")
+
+
 if meteorjson is not None:
 
     class MeteorjsonSerializer(JsonSerializer):
@@ -137,6 +159,7 @@ if meteorjson is not None:
         """
 
         def json_dumps(self, data: Any) -> bytes:
+            _reject_nonfinite(data)
             return meteorjson.dumps(
                 data, default=self.default, option=meteorjson.OPT_SERIALIZE_NUMPY
             )
