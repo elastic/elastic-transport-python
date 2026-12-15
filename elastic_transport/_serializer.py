@@ -155,7 +155,9 @@ if meteorjson is not None:
         """JSON serializer relying on the meteorjson package.
 
         Only available if meteorjson is installed. Faster for large JSON,
-        especially vectors, and stricter than the standard library.
+        especially vectors. meteorjson writes NaN and Infinity as JSON
+        null. This serializer raises SerializationError for those values
+        before the request is sent. A JSON null stays null.
         """
 
         def json_dumps(self, data: Any) -> bytes:

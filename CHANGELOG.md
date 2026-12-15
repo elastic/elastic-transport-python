@@ -2,7 +2,7 @@
 
 ## 9.6.2 (2026-12-15)
 
-* `MeteorjsonSerializer` raises `SerializationError` for `NaN` and `Infinity`. A real `null` stays `null`. ([#331](https://github.com/elastic/elastic-transport-python/pull/331))
+* `meteorjson` writes `NaN` and `Infinity` as JSON `null`, so a non-finite float would be stored as `null`. `MeteorjsonSerializer` raises `SerializationError` for those values before the request is sent. A JSON `null` stays `null`. `JsonSerializer` is unchanged and still writes the `NaN` token, which Elasticsearch rejects. ([#331](https://github.com/elastic/elastic-transport-python/pull/331))
 
 ## 9.6.1 (2026-12-15)
 
