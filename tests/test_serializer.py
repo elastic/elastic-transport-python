@@ -15,6 +15,7 @@
 #  specific language governing permissions and limitations
 #  under the License.
 
+import subprocess
 import sys
 import uuid
 from datetime import date
@@ -94,10 +95,15 @@ def test_forwards_encoded_body(json_serializer, body):
 
 
 def test_meteorjson_does_not_import_orjson():
-    sys.modules.pop("orjson", None)
-    MeteorjsonSerializer().dumps({"a": 1})
-    MeteorjsonSerializer().loads(b'{"a":1}')
-    assert "orjson" not in sys.modules
+    script = """
+import sys
+from elastic_transport import MeteorjsonSerializer
+assert "orjson" not in sys.modules
+MeteorjsonSerializer().dumps({"a": 1})
+MeteorjsonSerializer().loads(b'{"a":1}')
+assert "orjson" not in sys.modules
+"""
+    subprocess.check_call([sys.executable, "-c", script])
 
 
 def test_raises_serialization_error_on_dump_error(json_serializer):
