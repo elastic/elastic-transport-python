@@ -25,9 +25,9 @@ from typing import Any, ClassVar, Mapping, Optional
 from ._exceptions import SerializationError
 
 try:
-    import orjson
-except ModuleNotFoundError:
-    orjson = None  # type: ignore[assignment]
+    import meteorjson
+except ImportError:
+    meteorjson = None  # type: ignore[assignment]
 
 
 class Serializer:
@@ -127,21 +127,22 @@ class JsonSerializer(Serializer):
             )
 
 
-if orjson is not None:
+if meteorjson is not None:
 
-    class OrjsonSerializer(JsonSerializer):
-        """JSON serializer relying on the orjson package.
+    class MeteorjsonSerializer(JsonSerializer):
+        """JSON serializer relying on the meteorjson package.
 
-        Only available if orjson if installed. It is faster, especially for vectors, but is also stricter.
+        Only available if meteorjson is installed. Faster for large JSON,
+        especially vectors, and stricter than the standard library.
         """
 
         def json_dumps(self, data: Any) -> bytes:
-            return orjson.dumps(
-                data, default=self.default, option=orjson.OPT_SERIALIZE_NUMPY
+            return meteorjson.dumps(
+                data, default=self.default, option=meteorjson.OPT_SERIALIZE_NUMPY
             )
 
         def json_loads(self, data: bytes) -> Any:
-            return orjson.loads(data)
+            return meteorjson.loads(data)
 
 
 class NdjsonSerializer(JsonSerializer):

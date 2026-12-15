@@ -9,7 +9,7 @@ Serializers
 .. autoclass:: JsonSerializer
    :members:
 
-.. autoclass:: OrjsonSerializer
+.. autoclass:: MeteorjsonSerializer
    :members:
 
 .. autoclass:: TextSerializer

@@ -70,7 +70,7 @@ setup(
             "respx",
             "opentelemetry-api",
             "opentelemetry-sdk",
-            "orjson",
+            "meteorjson>=3.13,<4",
             "anyio",
             "trio",
             # Override Read the Docs default (sphinx<2)

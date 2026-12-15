@@ -1,5 +1,10 @@
 # Changelog
 
+## 9.6.1 (2026-12-15)
+
+* Removed `OrjsonSerializer` and the `orjson` develop extra. orjson has no upstream fix (CVE-2026-111182, CVE-2026-111186, CVE-2026-111189, CVE-2026-120505, CVE-2026-120506). `JsonSerializer` stays the default. ([#330](https://github.com/elastic/elastic-transport-python/pull/330))
+* Added optional `MeteorjsonSerializer` for large JSON when `meteorjson` is installed. ([#330](https://github.com/elastic/elastic-transport-python/pull/330))
+
 ## 9.6.0 (2026-12-07)
 
 * Default `NodeConfig.request_timeout` to `None` (no read timeout, 10 second connect timeout) ([#323](https://github.com/elastic/elastic-transport-python/pull/323))

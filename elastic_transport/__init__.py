@@ -104,9 +104,9 @@ __all__ = [
 ]
 
 try:
-    from elastic_transport._serializer import OrjsonSerializer  # noqa: F401
+    from ._serializer import MeteorjsonSerializer  # noqa: F401
 
-    __all__.append("OrjsonSerializer")
+    __all__.append("MeteorjsonSerializer")
 except ImportError:
     pass
 

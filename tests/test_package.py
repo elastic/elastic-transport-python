@@ -15,6 +15,9 @@
 #  specific language governing permissions and limitations
 #  under the License.
 
+import subprocess
+import sys
+
 import pytest
 
 import elastic_transport
@@ -27,9 +30,41 @@ modules = pytest.mark.parametrize("module", [elastic_transport, client_utils])
 def test__all__sorted(module):
     module_all = module.__all__.copy()
     # Optional dependencies are added at the end
-    if "OrjsonSerializer" in module_all:
-        module_all.remove("OrjsonSerializer")
+    if "MeteorjsonSerializer" in module_all:
+        module_all.remove("MeteorjsonSerializer")
     assert module_all == sorted(module_all)
+
+
+def test_orjson_serializer_removed():
+    assert not hasattr(elastic_transport, "OrjsonSerializer")
+    assert not hasattr(elastic_transport._serializer, "OrjsonSerializer")
+
+
+def test_meteorjson_serializer_exported():
+    assert (
+        elastic_transport.MeteorjsonSerializer
+        is elastic_transport._serializer.MeteorjsonSerializer
+    )
+
+
+def test_import_without_meteorjson():
+    script = """
+import builtins
+real = builtins.__import__
+
+def blocked(name, globals=None, locals=None, fromlist=(), level=0):
+    if name == "meteorjson":
+        raise ImportError("meteorjson failed to load")
+    return real(name, globals, locals, fromlist, level)
+
+builtins.__import__ = blocked
+import elastic_transport
+from elastic_transport._serializer import JsonSerializer
+assert not hasattr(elastic_transport, "MeteorjsonSerializer")
+assert not hasattr(elastic_transport._serializer, "MeteorjsonSerializer")
+assert JsonSerializer().dumps({"a": 1}) == b'{"a":1}'
+"""
+    subprocess.check_call([sys.executable, "-c", script])
 
 
 @modules
