@@ -129,7 +129,7 @@ class JsonSerializer(Serializer):
 
 
 def _reject_nonfinite(data: Any) -> None:
-    # meteorjson writes null for NaN and Infinity. orjson rejected them.
+    # meteorjson writes null for NaN and Infinity.
     if isinstance(data, float):
         if not math.isfinite(data):
             raise ValueError("Out of range float values are not JSON compliant")
@@ -143,7 +143,7 @@ def _reject_nonfinite(data: Any) -> None:
             _reject_nonfinite(item)
         return
     if getattr(getattr(data, "dtype", None), "kind", None) == "f":
-        import numpy as np
+        import numpy as np  # type: ignore[import-not-found]
 
         if not np.isfinite(data).all():
             raise ValueError("Out of range float values are not JSON compliant")
