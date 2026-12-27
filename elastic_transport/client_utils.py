@@ -71,7 +71,7 @@ def client_meta_version(version: str) -> str:
     match = re.match(r"^([0-9][0-9.]*[0-9]|[0-9])(.*)$", version)
     if match is None:
         raise ValueError(
-            "Version {version!r} not formatted like a Python version string"
+            f"Version {version!r} not formatted like a Python version string"
         )
     version, version_suffix = match.groups()
 
