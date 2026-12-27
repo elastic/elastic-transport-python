@@ -274,6 +274,7 @@ class AsyncTransport(Transport):
 
         # Errors are stored from (oldest->newest)
         errors: List[Exception] = []
+        last_response: Optional[TransportApiResponse] = None
 
         for attempt in range(max_retries + 1):
             # If we sniff before requests are made we want to do so before
@@ -283,7 +284,6 @@ class AsyncTransport(Transport):
 
             retry = False
             node_failure = False
-            last_response: Optional[TransportApiResponse] = None
             node: BaseAsyncNode = self.node_pool.get()  # type: ignore[assignment]
             start_time = time.monotonic()
             try:

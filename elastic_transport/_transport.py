@@ -356,6 +356,7 @@ class Transport:
 
         # Errors are stored from (oldest->newest)
         errors: List[Exception] = []
+        last_response: Optional[TransportApiResponse] = None
 
         for attempt in range(max_retries + 1):
             # If we sniff before requests are made we want to do so before
@@ -365,7 +366,6 @@ class Transport:
 
             retry = False
             node_failure = False
-            last_response: Optional[TransportApiResponse] = None
             node = self.node_pool.get()
             start_time = time.time()
             try:
