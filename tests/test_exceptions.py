@@ -15,6 +15,8 @@
 #  specific language governing permissions and limitations
 #  under the License.
 
+import pickle
+
 import pytest
 
 from elastic_transport import ApiError, ApiResponseMeta, TransportError
@@ -45,6 +47,22 @@ def test_api_error_status_repr():
         == "ApiError({'errors': [{'status': 500}]}, meta=ApiResponseMeta(status=500, http_version='1.1', headers={}, duration=0.0, node=None), body={})"
     )
     assert str(e) == "[500] {'errors': [{'status': 500}]}"
+
+
+def test_api_error_pickle():
+    e = ApiError(
+        "not_found",
+        meta=ApiResponseMeta(
+            status=404, http_version="1.1", headers={}, duration=0.0, node=None
+        ),
+        body={"found": False},
+        errors=(ValueError("value error"),),
+    )
+    pickled_e = pickle.loads(pickle.dumps(e))
+    assert type(pickled_e) is ApiError
+    assert repr(pickled_e) == repr(e)
+    assert str(pickled_e) == str(e)
+    assert pickled_e.args == e.args
 
 
 def test_api_error_is_not_transport_error():

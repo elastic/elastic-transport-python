@@ -109,6 +109,14 @@ class ApiError(Exception):
         self.meta = meta
         self.body = body
 
+    def __reduce__(self) -> Any:
+        # Exceptions are recreated from 'args' which only contains the message.
+        return (
+            self.__class__,
+            (self.message, self.meta, self.body, self.errors),
+            self.__dict__,
+        )
+
     def __repr__(self) -> str:
         parts = [repr(self.message)]
         if self.meta:
