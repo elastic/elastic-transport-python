@@ -75,8 +75,14 @@ class OpenTelemetrySpan:
         if self.otel_span is None:
             return
 
-        cluster_name = headers.get("X-Found-Handling-Cluster")
-        if cluster_name is not None:
+        # Elastic Cloud's proxy sends X-Found-Handling-Cluster (the cluster's unique ID).
+        # Self-managed Elasticsearch 9.6+ sends Elastic-Cluster-Name (the configured
+        # cluster.name) when http.headers.cluster_name.enabled is set. If both are
+        # present, the Elastic Cloud header wins. Empty values are ignored.
+        cluster_name = headers.get("X-Found-Handling-Cluster") or headers.get(
+            "Elastic-Cluster-Name"
+        )
+        if cluster_name:
             self.otel_span.set_attribute("db.namespace", cluster_name)
         node_name = headers.get("X-Found-Handling-Instance")
         if node_name is not None:
