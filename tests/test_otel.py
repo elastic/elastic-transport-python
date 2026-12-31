@@ -15,10 +15,11 @@
 #  specific language governing permissions and limitations
 #  under the License.
 
+import pytest
 from opentelemetry.sdk.trace import TracerProvider, export
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
-from elastic_transport import JsonSerializer
+from elastic_transport import HttpHeaders, JsonSerializer
 from elastic_transport._otel import OpenTelemetrySpan
 
 
@@ -91,6 +92,50 @@ def test_detailed_span():
         "elasticsearch.node.name": "instance-0000000001",
         "db.response.status_code": "202",
     }
+
+
+@pytest.mark.parametrize(
+    ["headers", "expected"],
+    [
+        ({"X-Found-Handling-Cluster": "cloud-cluster-01"}, "cloud-cluster-01"),
+        ({"Elastic-Cluster-Name": "onprem-cluster-01"}, "onprem-cluster-01"),
+        ({"elastic-cluster-name": "onprem-cluster-01"}, "onprem-cluster-01"),
+        (
+            {
+                "X-Found-Handling-Cluster": "cloud-cluster-01",
+                "Elastic-Cluster-Name": "onprem-cluster-01",
+            },
+            "cloud-cluster-01",
+        ),
+        (
+            {
+                "X-Found-Handling-Cluster": "",
+                "Elastic-Cluster-Name": "onprem-cluster-01",
+            },
+            "onprem-cluster-01",
+        ),
+        ({}, None),
+        ({"X-Found-Handling-Cluster": "", "Elastic-Cluster-Name": ""}, None),
+    ],
+    ids=[
+        "cloud-only",
+        "self-managed-only",
+        "self-managed-lowercase",
+        "both-prefers-cloud",
+        "empty-cloud-falls-back",
+        "neither",
+        "both-empty",
+    ],
+)
+def test_cluster_name(headers, expected):
+    tracer, memory_exporter = setup_tracing()
+    with tracer.start_as_current_span("search") as otel_span:
+        span = OpenTelemetrySpan(otel_span, endpoint_id="search")
+        span.set_elastic_cloud_metadata(HttpHeaders(headers))
+
+    spans = memory_exporter.get_finished_spans()
+    assert len(spans) == 1
+    assert spans[0].attributes.get("db.namespace") == expected
 
 
 def test_db_statement():
